@@ -16,8 +16,8 @@ SOROV = {"vazifa": "loyiha_buyruq", "model": "claude-sonnet-5", "prompt_versiya"
          "maydonlar": {"odam": {"tur": "son", "oraliq": [0, 10000], "nomi": "число людей"},
                        "rek": {"tur": "tanlov", "qiymatlar": ["yoq"], "nomi": "рекуператор"},
                        "chiqar": {"tur": "ha", "nomi": "исключить"}}}
-JAVOB = {"ozgarishlar": [{"xona": "1.5", "maydon": "rek", "qiymat": "yoq", "dalil": "первую не подключать"},
-                         {"xona": "1.6", "maydon": "odam", "qiymat": 2, "dalil": "2 человека"}],
+JAVOB = {"ozgarishlar": [{"xonalar": ["1.5"], "maydon": "rek", "qiymat": "yoq", "dalil": "первую не подключать"},
+                         {"xonalar": ["1.6"], "maydon": "odam", "qiymat": 2, "dalil": "2 человека"}],
          "tushunilmadi": []}
 
 
@@ -44,12 +44,13 @@ def test_javob_otadi_va_tool_sxemasi(monkeypatch):
     assert d["ozgarishlar"][1] == {"xona": "1.6", "maydon": "odam", "qiymat": 2, "dalil": "2 человека"}
     assert d["narx"] > 0
     t = f.create_kwargs["tools"][0]
-    assert t["input_schema"]["properties"]["ozgarishlar"]["items"]["properties"]["xona"]["enum"] == ["1.5", "1.6"]
+    assert t["input_schema"]["properties"]["ozgarishlar"]["items"]["properties"]["xonalar"]["items"]["enum"] == ["1.5", "1.6"]
+    assert f.create_kwargs["max_tokens"] >= 6000
     assert f.create_kwargs["tool_choice"] == {"type": "tool", "name": t["name"]}
 
 
 def test_sxemaga_mos_emas_502(monkeypatch):
-    _sdk(monkeypatch, tool_input={"ozgarishlar": [{"xona": "1.5"}], "tushunilmadi": []})
+    _sdk(monkeypatch, tool_input={"ozgarishlar": [{"xonalar": ["1.5"]}], "tushunilmadi": []})
     assert client.post("/loyiha_buyruq", json=SOROV).status_code == 502
 
 
@@ -110,3 +111,15 @@ def test_kpgen_klienti_bilan_kontrakt(monkeypatch):
     qabul, rad = kb.tekshir(d, SOROV["matn"], SOROV["xonalar"], tanlov)
     assert [(o["xona"], o["maydon"], o["qiymat"]) for o in qabul] == [("1.5", "rek", "yoq"), ("1.6", "odam", 2)]
     assert not rad and kb.narx(d) > 0
+
+
+def test_guruh_har_xonaga_yoyiladi(monkeypatch):
+    """29.11.2026: model bitta o'zgarishni bir necha xonaga beradi (`xonalar`) — kpgen'ga har xona alohida, kontrakt eski;
+    bir xona+maydon takrori — birinchisi."""
+    _sdk(monkeypatch, tool_input={"ozgarishlar": [
+        {"xonalar": ["1.5", "1.6"], "maydon": "odam", "qiymat": 2, "dalil": "в спальнях по 2 человека"},
+        {"xonalar": ["1.6"], "maydon": "odam", "qiymat": 3, "dalil": "повтор"}], "tushunilmadi": []})
+    d = client.post("/loyiha_buyruq", json=SOROV).json()
+    assert d["ozgarishlar"] == [
+        {"xona": "1.5", "maydon": "odam", "qiymat": 2, "dalil": "в спальнях по 2 человека"},
+        {"xona": "1.6", "maydon": "odam", "qiymat": 2, "dalil": "в спальнях по 2 человека"}]
