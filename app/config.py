@@ -108,6 +108,8 @@ TAVSIYA_MODEL_NAME = os.environ.get("KPGEN_TAVSIYA_MODEL", "claude-sonnet-5")
 # Anthropic chaqiruvi vaqt chegarasi (s, qayta urinishsiz) — kpgen klienti timeout'idan (30 / 60 s) kichik.
 TAVSIYA_TIMEOUT_MATN = float(os.environ.get("KPGEN_TAVSIYA_TIMEOUT_MATN", "25"))
 TAVSIYA_TIMEOUT_RASM = float(os.environ.get("KPGEN_TAVSIYA_TIMEOUT_RASM", "50"))
+# reja_xonalari (butun reja varag'i, uzunroq javob) — kpgen klienti timeout'i 90 s
+TAVSIYA_TIMEOUT_REJA = float(os.environ.get("KPGEN_TAVSIYA_TIMEOUT_REJA", "80"))
 # Rasm chegarasi (oshsa — 413): dekodlangan bayt va har tomon pikselda. 2000 px — kpgen kesimi varaq tomonining
 # ≤ 25 % i (150 dpi'da A0 varaqdan ≈ 1754 px); Anthropic kattaroq rasmni o'zi kichraytiradi.
 TAVSIYA_MAX_RASM_BAYT = int(os.environ.get("KPGEN_TAVSIYA_MAX_RASM_BAYT", str(2 * 1024 * 1024)))
