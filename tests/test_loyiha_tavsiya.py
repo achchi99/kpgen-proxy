@@ -422,3 +422,66 @@ def test_reja_kpgen_klienti_bilan_kontrakt(monkeypatch):
     j = xt.reja_sora("http://proxy.test", _png(1800, 1200), [{"raqam": "1.2", "nomi": "Кухня"}])
     assert j["xonalar"] == [{"nomi": "Кухня", "raqam": "1.2", "joy": [0.5, 0.5], "maydon": None},
                             {"nomi": "Кладовая", "raqam": "", "joy": [0.7, 0.31], "maydon": 3.2}] and j["narx"] > 0
+
+
+# --- reja_jihozlari (kpgen 29.11.2026): rejadagi rekuperator / ПВУ joyi --------------------------------------------
+
+JIHOZ_JAVOB = [{"tur": "rekuperator", "yozuv": "HKF-50B2EC", "joy": [0.3, 0.4]}, {"tur": "rekuperator", "yozuv": "", "joy": [0.6, 0.6]}]
+
+
+def _jihoz_sorov(**o):
+    d = {"vazifa": "reja_jihozlari", "model": "claude-sonnet-5", "prompt_versiya": "jihoz-1", "sxema_versiya": 1,
+         "turlar": ["rekuperator"], "image_base64": _b64(_png(1800, 1200))}
+    d.update(o)
+    return d
+
+
+def test_reja_jihozlari(monkeypatch):
+    sdk = _sdk(monkeypatch, tool_input={"jihozlar": JIHOZ_JAVOB})
+    r = client.post("/loyiha_tavsiya", json=_jihoz_sorov())
+    assert r.status_code == 200, r.text
+    assert r.json()["jihozlar"] == JIHOZ_JAVOB and r.json()["narx"] > 0
+    assert sdk.create_kwargs["tool_choice"]["name"] == "reja_jihozlari_javob"
+    _sdk(monkeypatch, tool_input={"jihozlar": []})
+    assert client.post("/loyiha_tavsiya", json=_jihoz_sorov(turlar=None)).json()["jihozlar"] == []
+
+
+@pytest.mark.parametrize("xom", [{"jihozlar": [{"tur": "kotel", "yozuv": "", "joy": [0.5, 0.5]}]},
+                                 {"jihozlar": [{"tur": "rekuperator", "yozuv": "", "joy": [0.5, 1.5]}]},
+                                 {"jihozlar": [{"tur": "rekuperator", "yozuv": "", "joy": [0.5, 0.5], "ishonch": 1}]},
+                                 {"jihozlar": None}, {"xonalar": []}])
+def test_reja_jihozlari_sxemaga_mos_emas_502(monkeypatch, xom):
+    _sdk(monkeypatch, tool_input=xom)
+    assert client.post("/loyiha_tavsiya", json=_jihoz_sorov()).status_code == 502
+
+
+def test_reja_jihozlari_422(monkeypatch):
+    sdk = _sdk(monkeypatch, tool_input={"jihozlar": []})
+    assert client.post("/loyiha_tavsiya", json=_jihoz_sorov(turlar=["samovar"])).status_code == 422
+    assert client.post("/loyiha_tavsiya", json=_jihoz_sorov(image_base64=None)).status_code == 422
+    assert sdk.create_kwargs == {}
+
+
+def test_reja_jihoz_kpgen_klienti_bilan_kontrakt(monkeypatch):
+    repo = _kpgen_modul()
+    if repo is None:
+        pytest.skip("kpgen repo'si yonida yo'q")
+    monkeypatch.syspath_prepend(str(repo))
+    for m in [m for m in sys.modules if m == "kpgen" or m.startswith("kpgen.")]:
+        monkeypatch.delitem(sys.modules, m)
+    from kpgen.ai import xona_tavsiya as xt
+    if not hasattr(xt, "reja_jihoz_sora"):
+        pytest.skip("kpgen klientida reja_jihoz_sora hali yo'q")
+
+    class _R:
+        def __init__(self, r):
+            self.status_code, self._r = r.status_code, r
+
+        def json(self):
+            return self._r.json()
+
+    monkeypatch.setattr(xt.requests, "post",
+                        lambda url, json=None, timeout=None, headers=None: _R(client.post(xt.ENDPOINT, json=json)))
+    _sdk(monkeypatch, tool_input={"jihozlar": JIHOZ_JAVOB})
+    j = xt.reja_jihoz_sora("http://proxy.test", _png(1800, 1200))
+    assert j["jihozlar"] == JIHOZ_JAVOB and j["narx"] > 0
