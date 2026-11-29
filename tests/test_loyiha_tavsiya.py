@@ -353,3 +353,72 @@ def test_kpgen_klienti_bilan_kontrakt(monkeypatch):
     with pytest.raises(xt.TavsiyaXato) as e:
         xt.vazifa_sora("http://proxy.test", XONA_NOMI, variantlar)
     assert e.value.sabab == xt.LIMIT
+
+
+# --- reja_xonalari (kpgen 29.11.2026): reja varag'idan xona yozuvlari ---------------------------------------------
+
+REJA_JAVOB = [{"nomi": "Кухня", "raqam": "1.2", "joy": [0.5, 0.5], "maydon": None},
+              {"nomi": "Кладовая", "raqam": "", "joy": [0.7, 0.31], "maydon": "3,2"}]
+
+
+def _reja_sorov(**o):
+    d = {"vazifa": "reja_xonalari", "model": "claude-sonnet-5", "prompt_versiya": "reja-1", "sxema_versiya": 1,
+         "xonalar": [{"raqam": "1.2", "nomi": "Кухня"}], "image_base64": _b64(_png(1800, 1200))}
+    d.update(o)
+    return d
+
+
+def test_reja_xonalari(monkeypatch):
+    sdk = _sdk(monkeypatch, tool_input={"xonalar": REJA_JAVOB})
+    r = client.post("/loyiha_tavsiya", json=_reja_sorov())
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["xonalar"] == REJA_JAVOB and d["narx"] > 0
+    assert sdk.create_kwargs["tool_choice"]["name"] == "reja_xonalari_javob"
+    assert sdk.client_kwargs["timeout"] == config.TAVSIYA_TIMEOUT_REJA
+    matn = sdk.create_kwargs["messages"][0]["content"][1]["text"]
+    assert "1.2" in matn and "Кухня" in matn
+    # ro'yxat bo'sh bo'lishi mumkin; xona_nomi kerak emas
+    assert client.post("/loyiha_tavsiya", json=_reja_sorov(xonalar=[])).status_code == 200
+
+
+@pytest.mark.parametrize("xom", [{"xonalar": [{"nomi": "К", "raqam": "", "joy": [1.5, 0.5], "maydon": None}]},
+                                 {"xonalar": [{"nomi": "К", "raqam": "", "joy": [0.5], "maydon": None}]},
+                                 {"xonalar": "yo'q"}, {"boshqa": []},
+                                 {"xonalar": [{"nomi": "К", "raqam": "", "joy": [0.5, 0.5], "maydon": None, "ishonch": 0.9}]}])
+def test_reja_xonalari_sxemaga_mos_emas_502(monkeypatch, xom):
+    _sdk(monkeypatch, tool_input=xom)
+    assert client.post("/loyiha_tavsiya", json=_reja_sorov()).status_code == 502
+
+
+def test_reja_xonalari_rasmsiz_422_va_xona_nomi_boshqalarda_majburiy(monkeypatch):
+    sdk = _sdk(monkeypatch, tool_input={"xonalar": []})
+    assert client.post("/loyiha_tavsiya", json=_reja_sorov(image_base64=None)).status_code == 422
+    assert client.post("/loyiha_tavsiya", json=_xona_sorov(xona_nomi=None)).status_code == 422
+    assert client.post("/loyiha_tavsiya", json=_sanuzel_sorov(xona_nomi="")).status_code == 422
+    assert sdk.create_kwargs == {}
+
+
+def test_reja_kpgen_klienti_bilan_kontrakt(monkeypatch):
+    """kpgen klienti (`xona_tavsiya.reja_sora`) shu proxy orqali: javob o'zgarishsiz o'tadi, maydon Python'da ajratiladi."""
+    repo = _kpgen_modul()
+    monkeypatch.syspath_prepend(str(repo))
+    for m in [m for m in sys.modules if m == "kpgen" or m.startswith("kpgen.")]:
+        monkeypatch.delitem(sys.modules, m)
+    from kpgen.ai import xona_tavsiya as xt
+    if not hasattr(xt, "reja_sora"):
+        pytest.skip("kpgen klientida reja_sora hali yo'q")
+
+    class _R:
+        def __init__(self, r):
+            self.status_code, self._r = r.status_code, r
+
+        def json(self):
+            return self._r.json()
+
+    monkeypatch.setattr(xt.requests, "post",
+                        lambda url, json=None, timeout=None, headers=None: _R(client.post(xt.ENDPOINT, json=json)))
+    _sdk(monkeypatch, tool_input={"xonalar": REJA_JAVOB})
+    j = xt.reja_sora("http://proxy.test", _png(1800, 1200), [{"raqam": "1.2", "nomi": "Кухня"}])
+    assert j["xonalar"] == [{"nomi": "Кухня", "raqam": "1.2", "joy": [0.5, 0.5], "maydon": None},
+                            {"nomi": "Кладовая", "raqam": "", "joy": [0.7, 0.31], "maydon": 3.2}] and j["narx"] > 0
