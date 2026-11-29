@@ -127,3 +127,10 @@ F2F3_KOD_RUXSAT_MODELLAR = frozenset(
 ) | {F2F3_KOD_MODEL_NAME}
 F2F3_KOD_MAX_TOKENS = 4096
 F2F3_KOD_TIMEOUT = float(os.environ.get("KPGEN_F2F3_KOD_TIMEOUT", "80"))   # kpgen klienti timeout'idan (90 s) kichik
+
+
+# kpgen akt (29.11.2026): /akt_sertifikat — sertifikat skani → material kaliti + aktga qisqa sertifikat matni.
+SERTIFIKAT_MODEL_NAME = os.environ.get("KPGEN_SERTIFIKAT_MODEL", "claude-sonnet-5")
+SERTIFIKAT_MAX_TOKENS = 600
+SERTIFIKAT_TIMEOUT = float(os.environ.get("KPGEN_SERTIFIKAT_TIMEOUT", "50"))
+SERTIFIKAT_MAX_RASM_BAYT = int(os.environ.get("KPGEN_SERTIFIKAT_MAX_RASM_BAYT", str(6 * 1024 * 1024)))

@@ -56,6 +56,42 @@ tool-chaqiruv, server sxemasi bilan tekshiriladi (mos emas — 502). Noma'lum `v
 > 2000 px — 413, kunlik limit — 429, Anthropic timeout — 504. Rasm va xona nomi saqlanmaydi, logga yozilmaydi
 (logda: vazifa, holat, hajm, narx, davomiylik).
 
+## `/akt_sertifikat` (kpgen akt — sertifikat skani)
+
+Bitta sertifikat skani bo'yicha: (1) u `materiallar` ro'yxatidagi qaysi materialga tegishli (`kalit`), (2) aktga
+yoziladigan qisqa sertifikat matni (`matn`) — `app/akt_sertifikat.py` docstring'i.
+
+| Kirish | Javob |
+|---|---|
+| `rasm` (base64, ≤ 6 MB dekodlangan), `media_type` (`image/jpeg`\|`image/png`), `materiallar: [{kalit ≤ 120, nom ≤ 200}]` (1…60) | `{kalit: str\|null, matn: str ≤ 300, narx}` |
+
+Model — `KPGEN_SERTIFIKAT_MODEL` (sukut `claude-sonnet-5`), `max_tokens` 600, javob — majburiy tool-chaqiruv.
+`matn` — faqat skanda ko'ringan hujjat turi/raqami/sanalari (o'qib bo'lmasa yoki sertifikat emas — `""`), bitta qator,
+oxirida nuqtasiz. Ro'yxatda yo'q `kalit` server tomonida `null` ga almashtiriladi. Validatsiya xatosi — 422,
+kunlik limit — 429, Anthropic xatosi — 502 (timeout — 504). Rasm, material nomlari va matn logga yozilmaydi.
+
+```bash
+curl -X POST http://127.0.0.1:8000/akt_sertifikat \
+     -H "Content-Type: application/json" -H "X-KPGen-Api-Key: $KPGEN_PROXY_API_KEY" \
+     -d "{\"rasm\": \"$(base64 -w0 sert.jpg)\", \"media_type\": \"image/jpeg\", \"materiallar\": [{\"kalit\": \"m1\", \"nom\": \"Труба ВГП 25×3,2\"}]}"
+```
+
+## Endpointlar
+
+| Endpoint | Modul | Vazifa |
+|---|---|---|
+| `GET /health` | `app/main.py` | holat (auth'siz) |
+| `POST /classify` | `app/main.py` | uskuna turini aniqlash |
+| `POST /vision` | `app/main.py` | chizmadagi raqamni o'qish |
+| `POST /dwg_spec` | `app/main.py` | DXF matnlaridan spetsifikatsiya |
+| `POST /read_spec` | `app/main.py` | spetsifikatsiya sahifasini o'qish |
+| `POST /loyiha_tavsiya` | `app/loyiha_tavsiya.py` | xona vazifasi / sanuzel jihozlari taklifi |
+| `POST /loyiha_buyruq` | `app/loyiha_buyruq.py` | matn bilan buyruq → xona o'zgarishlari |
+| `POST /f2f3_kod` | `app/f2f3_kod.py` | Ф-2/Ф-3 norma kodi taklifi |
+| `POST /akt_sertifikat` | `app/akt_sertifikat.py` | sertifikat skani → material kaliti + sertifikat matni |
+
+`/health` dan boshqa barchasi `X-KPGen-Api-Key` sarlavhasini talab qiladi (`KPGEN_PROXY_API_KEY` sozlangan bo'lsa).
+
 ## Serverga o'rnatish (systemd)
 
 1. Loyihani `/opt/kpgen-proxy`ga nusxalang, venv yarating, `pip install -r requirements.txt`.
