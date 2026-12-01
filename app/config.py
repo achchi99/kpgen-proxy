@@ -129,3 +129,12 @@ F2F3_KOD_RUXSAT_MODELLAR = frozenset(
 ) | {F2F3_KOD_MODEL_NAME}
 F2F3_KOD_MAX_TOKENS = 4096
 F2F3_KOD_TIMEOUT = float(os.environ.get("KPGEN_F2F3_KOD_TIMEOUT", "80"))   # kpgen klienti timeout'idan (90 s) kichik
+
+
+# /skan_spec (kpgen, 01.12.2026): skan (matn qatlamisiz) PDF beti rasmidan spetsifikatsiya jadvalini KO'CHIRISH.
+# Model so'rovdan emas, shu yerdan. Javob uzun bo'lishi mumkin (bet — 40–60 qator).
+SKAN_MODEL_NAME = os.environ.get("KPGEN_SKAN_MODEL", "claude-sonnet-5")
+SKAN_MAX_TOKENS = int(os.environ.get("KPGEN_SKAN_MAX_TOKENS", "12000"))
+SKAN_TIMEOUT = float(os.environ.get("KPGEN_SKAN_TIMEOUT", "170"))          # kpgen klienti timeout'i 180 s
+SKAN_MAX_RASM_BAYT = int(os.environ.get("KPGEN_SKAN_MAX_RASM_BAYT", str(4 * 1024 * 1024)))
+SKAN_MAX_RASM_TOMON = int(os.environ.get("KPGEN_SKAN_MAX_RASM_TOMON", "3000"))
