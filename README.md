@@ -51,7 +51,7 @@ Xona vazifasi (matn) va sanuzel jihozlari (xona kesimi rasmi) bo'yicha AI TAKLIF
 | `xona_vazifasi` | `xona_nomi`, `variantlar: [{kalit, nomi}]` | `{vazifa: kalit\|null, dalil, narx}` |
 | `sanuzel_jihozlari` | `xona_nomi`, `jihozlar`, `image_base64` (PNG/JPEG) | `{jihozlar: {unitaz\|vanna\|dush\|rakovina: {holat: topildi\|yoq\|nomalum, joy: [x,y]\|null}}, narx}` |
 
-Model — `KPGEN_TAVSIYA_MODEL` (sukut `claude-sonnet-5`; so'rovdagi `model` e'tiborsiz), javob — majburiy
+Model — `KPGEN_TAVSIYA_MODEL` (sukut `KPGEN_SONNET_MODEL` = `claude-sonnet-5-5`; so'rovdagi `model` e'tiborsiz), javob — majburiy
 tool-chaqiruv, server sxemasi bilan tekshiriladi (mos emas — 502). Noma'lum `vazifa` — 400, rasm > 2 MB yoki
 > 2000 px — 413, kunlik limit — 429, Anthropic timeout — 504. Rasm va xona nomi saqlanmaydi, logga yozilmaydi
 (logda: vazifa, holat, hajm, narx, davomiylik).
@@ -105,3 +105,18 @@ Skript qayta ishga tushirilsa zarar bermaydi; `KPGEN_PROXY_API_KEY` yo'q
 bo'lsa aniq xato bilan to'xtaydi; oxirida birinchi yurishni bajarib
 natijani ko'rsatadi. Sozlamani o'rnatmasdan tekshirish:
 `bash deploy/install_monitor.sh --check-env`.
+
+## Modellar (2026-12-07: Sonnet 5 → Sonnet 5.5)
+
+Rasm/jadval o'qish va loyiha endpointlari (`/vision`, `/dwg_spec`, `/read_spec`, `/skan_spec`, `/loyiha_tavsiya`,
+`/loyiha_buyruq`) sukutda `claude-sonnet-5-5` (`app/config.py::SONNET_MODEL`); `/classify` va `/f2f3_kod` sukuti —
+`claude-haiku-4-5`. Narx Sonnet 5 bilan bir xil (`app/kunlik_xarajat.py`).
+
+Sonnet 5.5 `thinking: {"type": "disabled"}` va majburiy `tool_choice` ("tool"/"any") ni rad etadi (400) — proxy bu modelga
+`thinking: {"type": "between_tools"}` (eng past fikrlash) va `tool_choice: {"type": "auto"}` yuboradi
+(`app/anthropic_client.py::thinking_param`). Boshqa modellarga — avvalgidek `disabled` va majburiy tool.
+
+Orqaga qaytarish (deploy shart emas, faqat restart): `/etc/kpgen-secrets.env` yoki systemd drop-in'da
+`KPGEN_SONNET_MODEL=claude-sonnet-5` (hammasi) yoki bitta endpoint uchun `KPGEN_READ_SPEC_MODEL=claude-sonnet-5` va h.k.
+Serverda shu o'zgaruvchilardan biri allaqachon `claude-sonnet-5` ga o'rnatilgan bo'lsa, yangi sukut ishlamaydi —
+deploydan keyin `systemctl show kpgen-proxy -p Environment` va env faylni tekshiring.

@@ -25,6 +25,22 @@ _log = logging.getLogger("kpgen_proxy")
 LAST_USAGE: dict | None = None
 
 
+# Claude Sonnet 5.5 (2026-12-07): `thinking: {"type": "disabled"}` va majburiy `tool_choice` ("tool"/"any") 400 qaytaradi.
+# Eng past fikrlash sozlamasi — `{"type": "between_tools"}` (tool'siz so'rovda javob faqat matn, xuddi Sonnet 5'dagi
+# "disabled" kabi); majburiy tool o'rniga `{"type": "auto"}` (prompt baribir tool chaqirishni so'raydi; tool-blok kelmasa —
+# avvalgidek 502). Manba: platform.claude.com/docs/en/models/sonnet-5-5/migration-guide.
+_BETWEEN_TOOLS_MODELLAR = ("claude-sonnet-5-5",)
+
+
+def _between_tools_mi(model: str | None) -> bool:
+    return bool(model) and any(model == m or model.startswith(m + "-") for m in _BETWEEN_TOOLS_MODELLAR)
+
+
+def thinking_param(model: str | None) -> dict:
+    """Modelga mos «fikrlashsiz» sozlama: Sonnet 5.5 — `between_tools`, qolganlari — `disabled`."""
+    return {"type": "between_tools"} if _between_tools_mi(model) else {"type": "disabled"}
+
+
 class ProxyError(Exception):
     """Chaqiruvchi (main.py) tomonidan tushunarli JSON xatoga aylantiriladi."""
 
@@ -93,7 +109,9 @@ def _javob_ol(kwargs: dict, *, max_tokens: int, timeout: float | None = None, ma
         # tuzilgan javob kerak — shuning uchun thinking ANIQ o'chiriladi
         # (xarajat/vaqt ham shu bilan bashorat qilinadigan bo'ladi).
         create_kwargs = {k: v for k, v in kwargs.items() if v is not None}
-        create_kwargs["thinking"] = {"type": "disabled"}
+        create_kwargs["thinking"] = thinking_param(create_kwargs.get("model"))
+        if _between_tools_mi(create_kwargs.get("model")) and (create_kwargs.get("tool_choice") or {}).get("type") in ("tool", "any"):
+            create_kwargs["tool_choice"] = {"type": "auto"}
         response = client.messages.create(**create_kwargs)
     except anthropic.AuthenticationError as exc:
         raise ProxyError("Anthropic API kalit noto'g'ri yoki muddati o'tgan", status_code=500) from exc

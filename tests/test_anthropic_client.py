@@ -94,7 +94,7 @@ def test_thinking_aniq_ochirilgan_holda_sorov_yuboriladi():
             ask_claude("test prompt")
 
     _, kwargs = fake_client.messages.create.call_args
-    assert kwargs["thinking"] == {"type": "disabled"}
+    assert kwargs["thinking"] == {"type": "disabled"}   # /classify — Haiku 4.5 (Sonnet 5.5 uchun — pastdagi test)
 
 
 def _real_api_status_error(status_code: int, error_message: str) -> anthropic.APIStatusError:
@@ -164,3 +164,38 @@ def test_max_tokens_chegarasida_kesilgan_javob_xato_beradi():
         ):
             with pytest.raises(ProxyError, match="max_tokens"):
                 ask_claude("test prompt")
+
+
+def test_sonnet_5_5_uchun_between_tools_va_auto_tool():
+    """Claude Sonnet 5.5 (2026-12-07): `thinking: disabled` va majburiy `tool_choice` 400 qaytaradi — o'rniga `between_tools`
+    (eng past fikrlash sozlamasi) va `tool_choice: auto`. Haiku 4.5 / Sonnet 5 — avvalgidek `disabled` va majburiy tool."""
+    from app.anthropic_client import _javob_ol, thinking_param
+
+    assert thinking_param("claude-sonnet-5-5") == {"type": "between_tools"}
+    assert thinking_param("claude-sonnet-5-5-20261101") == {"type": "between_tools"}
+    assert thinking_param("claude-sonnet-5") == {"type": "disabled"}
+    assert thinking_param("claude-haiku-4-5") == {"type": "disabled"}
+    tool = {"name": "t", "input_schema": {"type": "object"}}
+    for model, kutilgan in (("claude-sonnet-5-5", {"type": "auto"}), ("claude-sonnet-5", {"type": "tool", "name": "t"})):
+        fake_client = _fake_client([_FakeTextBlock("x")])
+        with patch("app.anthropic_client.get_api_key", return_value="fake-key"):
+            with patch("app.anthropic_client.anthropic.Anthropic", return_value=fake_client):
+                _javob_ol(dict(model=model, max_tokens=10, messages=[], tools=[tool], tool_choice={"type": "tool", "name": "t"}),
+                          max_tokens=10)
+        _, kwargs = fake_client.messages.create.call_args
+        assert kwargs["tool_choice"] == kutilgan and kwargs["thinking"] == thinking_param(model)
+
+
+def test_sukut_modellar_sonnet_5_5():
+    """Rasm/jadval o'qish endpointlari sukutda Sonnet 5.5 (KPGEN_SONNET_MODEL yoki har endpointning o'z o'zgaruvchisi bilan
+    qaytariladi); /classify — Haiku 4.5. Narx jadvalida Sonnet 5.5 bor (noma'lum model narxi qo'llanmaydi)."""
+    import os
+
+    from app import config, kunlik_xarajat
+
+    if any(k in os.environ for k in ("KPGEN_SONNET_MODEL", "KPGEN_READ_SPEC_MODEL", "KPGEN_VISION_MODEL", "KPGEN_DWG_SPEC_MODEL")):
+        pytest.skip("muhitda model o'zgaruvchisi bor")
+    assert config.READ_SPEC_MODEL_NAME == config.VISION_MODEL_NAME == config.DWG_SPEC_MODEL_NAME == "claude-sonnet-5-5"
+    assert config.MODEL_NAME == "claude-haiku-4-5"
+    assert "claude-sonnet-5-5" in config.F2F3_KOD_RUXSAT_MODELLAR
+    assert kunlik_xarajat.NARXLAR["claude-sonnet-5-5"] == kunlik_xarajat.NARXLAR["claude-sonnet-5"]

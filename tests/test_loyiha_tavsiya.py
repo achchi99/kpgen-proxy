@@ -5,6 +5,7 @@ ko'chirilgan: proxy ularni o'zgartirmasdan o'tkazishi va kpgen klienti (`kpgen/a
 qilishi shart. kpgen repo'si yonida bo'lsa (`KPGEN_REPO` yoki `../kpgen`), oxirgi test kpgen klientining O'Z kodini
 shu proxy orqali yurgizadi."""
 
+from tests.conftest import soralgan_tool
 import base64
 import importlib.util
 import logging
@@ -121,8 +122,7 @@ def test_xona_vazifasi_kpgen_namunasi(monkeypatch):
     assert kunlik_xarajat.bugungi_xarajat() == pytest.approx(d["narx"])
     k = sdk.create_kwargs
     assert k["model"] == config.TAVSIYA_MODEL_NAME and "temperature" not in k
-    assert k["thinking"] == {"type": "disabled"}
-    assert k["tool_choice"] == {"type": "tool", "name": "xona_vazifasi_javob"}
+    assert soralgan_tool(k) == "xona_vazifasi_javob"
     enum = k["tools"][0]["input_schema"]["properties"]["vazifa"]["enum"]
     assert enum == ["garderob", "garaj", "kladovaya", None]
     assert sdk.client_kwargs["max_retries"] == 0 and sdk.client_kwargs["timeout"] == config.TAVSIYA_TIMEOUT_MATN
@@ -151,7 +151,7 @@ def test_sanuzel_jihozlari_kpgen_namunasi(monkeypatch, namuna):
         assert d["jihozlar"][j] == {"holat": e["holat"], "joy": e.get("joy")}
     img = sdk.create_kwargs["messages"][0]["content"][0]
     assert img["type"] == "image" and img["source"]["media_type"] == "image/png"
-    assert sdk.create_kwargs["tool_choice"]["name"] == "sanuzel_jihozlari_javob"
+    assert soralgan_tool(sdk.create_kwargs) == "sanuzel_jihozlari_javob"
     assert sdk.client_kwargs["timeout"] == config.TAVSIYA_TIMEOUT_RASM
 
 
@@ -374,7 +374,7 @@ def test_reja_xonalari(monkeypatch):
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["xonalar"] == REJA_JAVOB and d["narx"] > 0
-    assert sdk.create_kwargs["tool_choice"]["name"] == "reja_xonalari_javob"
+    assert soralgan_tool(sdk.create_kwargs) == "reja_xonalari_javob"
     assert sdk.client_kwargs["timeout"] == config.TAVSIYA_TIMEOUT_REJA
     matn = sdk.create_kwargs["messages"][0]["content"][1]["text"]
     assert "1.2" in matn and "Кухня" in matn
@@ -441,7 +441,7 @@ def test_reja_jihozlari(monkeypatch):
     r = client.post("/loyiha_tavsiya", json=_jihoz_sorov())
     assert r.status_code == 200, r.text
     assert r.json()["jihozlar"] == JIHOZ_JAVOB and r.json()["narx"] > 0
-    assert sdk.create_kwargs["tool_choice"]["name"] == "reja_jihozlari_javob"
+    assert soralgan_tool(sdk.create_kwargs) == "reja_jihozlari_javob"
     _sdk(monkeypatch, tool_input={"jihozlar": []})
     assert client.post("/loyiha_tavsiya", json=_jihoz_sorov(turlar=None)).json()["jihozlar"] == []
 

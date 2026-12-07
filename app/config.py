@@ -9,14 +9,18 @@ from pathlib import Path
 
 SECRETS_FILE = Path(os.environ.get("KPGEN_SECRETS_FILE", "/etc/kpgen-secrets.env"))
 MODEL_NAME = "claude-haiku-4-5"  # matn-klassifikatsiya (/classify)
+# Rasm/jadval o'qish va loyiha so'rovlari uchun sukut Sonnet modeli (2026-12-07: Sonnet 5 → Sonnet 5.5, narxi bir xil —
+# `kunlik_xarajat.NARXLAR`). Har endpoint o'z muhit o'zgaruvchisi bilan alohida qaytarilishi mumkin (masalan
+# KPGEN_READ_SPEC_MODEL=claude-sonnet-5); hammasini birdan — KPGEN_SONNET_MODEL.
+SONNET_MODEL = os.environ.get("KPGEN_SONNET_MODEL", "claude-sonnet-5-5")
 # Vision (/vision) — CAD chizmasidagi vektor/qo'lyozma raqamlarni o'qish
 # aniqroq model talab qiladi, shuning uchun alohida va environment
 # orqali sozlanadigan (kodga qotirilmagan).
-VISION_MODEL_NAME = os.environ.get("KPGEN_VISION_MODEL", "claude-sonnet-5")
+VISION_MODEL_NAME = os.environ.get("KPGEN_VISION_MODEL", SONNET_MODEL)
 # DWG spetsifikatsiya tiklash (/dwg_spec) — xom matn+koordinata ro'yxatidan
 # jadval tiklash (Faza-45-topshiriq §B, mijoz, 2026-09-08) — vision bilan
 # bir xil murakkablikda strukturaviy fikrlash talab qiladi.
-DWG_SPEC_MODEL_NAME = os.environ.get("KPGEN_DWG_SPEC_MODEL", "claude-sonnet-5")
+DWG_SPEC_MODEL_NAME = os.environ.get("KPGEN_DWG_SPEC_MODEL", SONNET_MODEL)
 # Bitta DWG so'rovi uchun maksimal chiqish tokeni — juda uzun (o'ylab
 # topilgan) javobning oldini oladi, xarajatni chegaralaydi.
 #
@@ -32,7 +36,7 @@ DWG_SPEC_MAX_TOKENS = int(os.environ.get("KPGEN_DWG_SPEC_MAX_TOKENS", "16384"))
 # 2026-09-11) — rasm + matn birga (vision bilan bir xil murakkablikda,
 # lekin bitta sahifada ko'p qator/bo'lim bo'lishi mumkin, shuning uchun
 # max_tokens dwg_spec'dan kattaroq standart bilan).
-READ_SPEC_MODEL_NAME = os.environ.get("KPGEN_READ_SPEC_MODEL", "claude-sonnet-5")
+READ_SPEC_MODEL_NAME = os.environ.get("KPGEN_READ_SPEC_MODEL", SONNET_MODEL)
 # Faza-72-topshiriq, 3-bosqich yakunidan keyingi tuzatish (mijoz,
 # 2026-09-12): 8192 katta/zich Excel bo'laklar uchun YETARLI EMAS edi —
 # model javobi kesilib, buzuq JSON'ga aylanardi (proxy buni AVVAL
@@ -104,7 +108,7 @@ def get_proxy_api_key() -> str | None:
 
 # A8a (kpgen «Проект вентиляции», 2026-10-31): /loyiha_tavsiya — xona vazifasi (matn) va sanuzel jihozlari (rasm)
 # bo'yicha TAKLIF. Model kpgen so'rovidagi `model` maydonidan EMAS, shu yerdan (mijoz qimmat model tanlay olmasin).
-TAVSIYA_MODEL_NAME = os.environ.get("KPGEN_TAVSIYA_MODEL", "claude-sonnet-5")
+TAVSIYA_MODEL_NAME = os.environ.get("KPGEN_TAVSIYA_MODEL", SONNET_MODEL)
 # Anthropic chaqiruvi vaqt chegarasi (s, qayta urinishsiz) — kpgen klienti timeout'idan (30 / 60 s) kichik.
 TAVSIYA_TIMEOUT_MATN = float(os.environ.get("KPGEN_TAVSIYA_TIMEOUT_MATN", "25"))
 TAVSIYA_TIMEOUT_RASM = float(os.environ.get("KPGEN_TAVSIYA_TIMEOUT_RASM", "50"))
@@ -117,7 +121,7 @@ TAVSIYA_MAX_RASM_TOMON = int(os.environ.get("KPGEN_TAVSIYA_MAX_RASM_TOMON", "200
 
 
 # kpgen «Проект вентиляции» (27.11.2026): /loyiha_buyruq — matn bilan buyruq → xona maydonlari o'zgarishlari (TAKLIF).
-BUYRUQ_MODEL_NAME = os.environ.get("KPGEN_BUYRUQ_MODEL", "claude-sonnet-5")
+BUYRUQ_MODEL_NAME = os.environ.get("KPGEN_BUYRUQ_MODEL", SONNET_MODEL)
 BUYRUQ_TIMEOUT = float(os.environ.get("KPGEN_BUYRUQ_TIMEOUT", "45"))   # kpgen klienti timeout'idan (60 s) kichik
 
 
@@ -125,7 +129,7 @@ BUYRUQ_TIMEOUT = float(os.environ.get("KPGEN_BUYRUQ_TIMEOUT", "45"))   # kpgen k
 # So'rovdagi `model` faqat shu ro'yxatdan (boshqasi — 400): mijoz o'zboshimcha qimmat model tanlay olmasin.
 F2F3_KOD_MODEL_NAME = os.environ.get("KPGEN_F2F3_KOD_MODEL", "claude-haiku-4-5")   # sukut (so'rovda model yo'q bo'lsa)
 F2F3_KOD_RUXSAT_MODELLAR = frozenset(
-    m.strip() for m in os.environ.get("KPGEN_F2F3_KOD_MODELLAR", "claude-haiku-4-5,claude-sonnet-5").split(",") if m.strip()
+    m.strip() for m in os.environ.get("KPGEN_F2F3_KOD_MODELLAR", "claude-haiku-4-5,claude-sonnet-5,claude-sonnet-5-5").split(",") if m.strip()
 ) | {F2F3_KOD_MODEL_NAME}
 F2F3_KOD_MAX_TOKENS = 4096
 F2F3_KOD_TIMEOUT = float(os.environ.get("KPGEN_F2F3_KOD_TIMEOUT", "80"))   # kpgen klienti timeout'idan (90 s) kichik
@@ -133,7 +137,7 @@ F2F3_KOD_TIMEOUT = float(os.environ.get("KPGEN_F2F3_KOD_TIMEOUT", "80"))   # kpg
 
 # /skan_spec (kpgen, 01.12.2026): skan (matn qatlamisiz) PDF beti rasmidan spetsifikatsiya jadvalini KO'CHIRISH.
 # Model so'rovdan emas, shu yerdan. Javob uzun bo'lishi mumkin (bet — 40–60 qator).
-SKAN_MODEL_NAME = os.environ.get("KPGEN_SKAN_MODEL", "claude-sonnet-5")
+SKAN_MODEL_NAME = os.environ.get("KPGEN_SKAN_MODEL", SONNET_MODEL)
 SKAN_MAX_TOKENS = int(os.environ.get("KPGEN_SKAN_MAX_TOKENS", "12000"))
 SKAN_TIMEOUT = float(os.environ.get("KPGEN_SKAN_TIMEOUT", "170"))          # kpgen klienti timeout'i 180 s
 SKAN_MAX_RASM_BAYT = int(os.environ.get("KPGEN_SKAN_MAX_RASM_BAYT", str(4 * 1024 * 1024)))

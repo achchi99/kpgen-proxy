@@ -1,6 +1,7 @@
 """`/loyiha_buyruq` testlari. Anthropic SDK MOCK — haqiqiy so'rov yuborilmaydi. Model javobi namunasi — kpgen
 `tests/test_loyiha_buyruq.py` dagi mock javob shakli (sinov qiymatlari)."""
 
+from tests.conftest import soralgan_tool
 import pytest
 from fastapi.testclient import TestClient
 
@@ -46,7 +47,7 @@ def test_javob_otadi_va_tool_sxemasi(monkeypatch):
     t = f.create_kwargs["tools"][0]
     assert t["input_schema"]["properties"]["ozgarishlar"]["items"]["properties"]["xonalar"]["items"]["enum"] == ["1.5", "1.6"]
     assert f.create_kwargs["max_tokens"] >= 6000
-    assert f.create_kwargs["tool_choice"] == {"type": "tool", "name": t["name"]}
+    assert soralgan_tool(f.create_kwargs) == t["name"]
 
 
 def test_sxemaga_mos_emas_502(monkeypatch):
