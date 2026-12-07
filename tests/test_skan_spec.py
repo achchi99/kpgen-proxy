@@ -1,5 +1,6 @@
 """`/skan_spec` testlari. Anthropic SDK MOCK — haqiqiy so'rov yuborilmaydi (model aniqligi bu yerda TEKSHIRILMAYDI)."""
 
+from tests.conftest import soralgan_tool
 import base64
 from io import BytesIO
 from types import SimpleNamespace
@@ -71,7 +72,7 @@ def test_qatorlar_ozgarishsiz_qaytadi_va_narx_hisoblanadi(monkeypatch):
     assert d["qatorlar"][4]["noaniq"] == ["kol"]
     assert d["narx"] > 0 and kunlik_xarajat._holat["jami_dollar"] == pytest.approx(d["narx"])
     kw = f.create_kwargs
-    assert kw["model"] == config.SKAN_MODEL_NAME and kw["tool_choice"]["name"] == "skan_spetsifikatsiya"
+    assert kw["model"] == config.SKAN_MODEL_NAME and soralgan_tool(kw) == "skan_spetsifikatsiya"
     assert kw["messages"][0]["content"][0]["type"] == "image"
     assert "не вычисляй" in kw["system"]
 
