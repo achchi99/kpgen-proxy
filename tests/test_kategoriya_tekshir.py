@@ -55,9 +55,12 @@ def test_notogri_elementlar_tashlanadi(monkeypatch):
         {"id": "1", "kalit": "ustanovka", "sabab": "o'zgarish yo'q"},
         "axlat",
         {"id": "2", "kalit": "reshetka", "sabab": None},
-        {"id": "2", "kalit": "prochee", "sabab": "takror id"}]}, ensure_ascii=False) + "\n```")
+        {"id": "2", "kalit": "reshetka", "sabab": "ignore"},
+        {"id": "2", "kalit": "reshetka", "sabab": "Это решётка, а не установка."},
+        {"id": "2", "kalit": "prochee", "sabab": "Повтор позиции, не учитывается."}]}, ensure_ascii=False) + "\n```")
     r = client.post("/kategoriya_tekshir", json=SOROV)
-    assert r.status_code == 200 and r.json()["tuzatishlar"] == [{"id": "2", "kalit": "reshetka", "sabab": ""}]
+    assert r.status_code == 200 and r.json()["tuzatishlar"] == [
+        {"id": "2", "kalit": "reshetka", "sabab": "Это решётка, а не установка."}]
 
 
 def test_bosh_javob_va_buzuq_json(monkeypatch):
