@@ -135,6 +135,16 @@ F2F3_KOD_MAX_TOKENS = 4096
 F2F3_KOD_TIMEOUT = float(os.environ.get("KPGEN_F2F3_KOD_TIMEOUT", "80"))   # kpgen klienti timeout'idan (90 s) kichik
 
 
+# /kategoriya_tekshir (kpgen, 08.12.2026): КП «Оборудование» qatorlari bo'limini ikkinchi ko'z bilan tekshirish
+# (klient `kpgen/ai/kategoriya_tekshir.py`). Matn kichik (bir КП — bir so'rov), xato qimmat — sukut Sonnet.
+KATEGORIYA_MODEL_NAME = os.environ.get("KPGEN_KATEGORIYA_MODEL", SONNET_MODEL)
+KATEGORIYA_RUXSAT_MODELLAR = frozenset(
+    m.strip() for m in os.environ.get("KPGEN_KATEGORIYA_MODELLAR", "claude-haiku-4-5,claude-sonnet-5,claude-sonnet-5-5").split(",") if m.strip()
+) | {KATEGORIYA_MODEL_NAME}
+KATEGORIYA_MAX_TOKENS = 4096
+KATEGORIYA_TIMEOUT = float(os.environ.get("KPGEN_KATEGORIYA_TIMEOUT", "50"))   # kpgen klienti timeout'idan (60 s) kichik
+
+
 # /skan_spec (kpgen, 01.12.2026): skan (matn qatlamisiz) PDF beti rasmidan spetsifikatsiya jadvalini KO'CHIRISH.
 # Model so'rovdan emas, shu yerdan. Javob uzun bo'lishi mumkin (bet — 40–60 qator).
 SKAN_MODEL_NAME = os.environ.get("KPGEN_SKAN_MODEL", SONNET_MODEL)
