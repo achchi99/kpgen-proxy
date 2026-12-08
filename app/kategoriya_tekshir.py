@@ -43,7 +43,9 @@ _SYSTEM = (
     "3. Не переноси позиции в раздел «Прочее» и не переноси между «Заслонки и клапаны» и водяной арматурой: клапан,\n"
     "   заслонка или затвор с Ду/DN/PN, резьбой или дюймовым размером — это вода (сантехника), так задумано.\n"
     "4. Не меняй раздел у строк состава, начинающихся с «-» или «в том числе».\n"
-    "5. \"kalit\" — только точный ключ раздела из списка. \"sabab\" — одна короткая фраза по-русски.\n"
+    "5. \"kalit\" — только точный ключ раздела из списка. \"sabab\" — одна короткая фраза по-русски: что это за\n"
+    "   изделие и почему раздел другой. Если не можешь назвать причину — не включай позицию в ответ.\n"
+    "6. Позиция вида «оборудование A - принадлежность B» (комплект) остаётся в разделе оборудования A.\n"
     "Ответ — только JSON: {\"tuzatishlar\": [{\"id\": \"...\", \"kalit\": \"...\", \"sabab\": \"...\"}]}. Если ошибок нет —\n"
     "{\"tuzatishlar\": []}."
 )
@@ -68,6 +70,7 @@ class TekshirRequest(BaseModel):
     qatorlar: list[Qator] = Field(min_length=1)
 
 
+_SABAB_RE = re.compile(r"[А-Яа-яЁё]{3,}.*[А-Яа-яЁё]{3,}", re.DOTALL)
 _FENCE = re.compile(r"```(?:json)?\s*(\{.*\})\s*```", re.DOTALL)
 
 
@@ -96,8 +99,10 @@ def _tekshir(data, joriy: dict[str, str], kalitlar: set[str]) -> list[dict]:
             continue
         if not isinstance(kalit, str) or kalit not in kalitlar or kalit == joriy[id_]:
             continue
+        if not isinstance(sabab, str) or not _SABAB_RE.search(sabab):
+            continue      # sababsiz/«ignore» tuzatish — model o'zi ishonmagan (jonli sinov, 08.12.2026)
         korilgan.add(id_)
-        chiqish.append({"id": id_, "kalit": kalit, "sabab": (sabab if isinstance(sabab, str) else "")[:SABAB_MAX]})
+        chiqish.append({"id": id_, "kalit": kalit, "sabab": sabab[:SABAB_MAX]})
     return chiqish
 
 
