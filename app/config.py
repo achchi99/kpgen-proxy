@@ -152,3 +152,6 @@ SKAN_MAX_TOKENS = int(os.environ.get("KPGEN_SKAN_MAX_TOKENS", "12000"))
 SKAN_TIMEOUT = float(os.environ.get("KPGEN_SKAN_TIMEOUT", "170"))          # kpgen klienti timeout'i 180 s
 SKAN_MAX_RASM_BAYT = int(os.environ.get("KPGEN_SKAN_MAX_RASM_BAYT", str(4 * 1024 * 1024)))
 SKAN_MAX_RASM_TOMON = int(os.environ.get("KPGEN_SKAN_MAX_RASM_TOMON", "3000"))
+# /ai_json — umumiy rasm+matn → JSON (kpgen «Проверить с ИИ», P9.5B). kpgen klienti timeout'i 90 s.
+AI_JSON_MODEL_NAME = os.environ.get("KPGEN_AI_JSON_MODEL", SONNET_MODEL)
+AI_JSON_TIMEOUT = float(os.environ.get("KPGEN_AI_JSON_TIMEOUT", "85"))
