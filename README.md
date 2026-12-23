@@ -108,7 +108,7 @@ natijani ko'rsatadi. Sozlamani o'rnatmasdan tekshirish:
 
 ## Modellar (2026-12-07: Sonnet 5 → Sonnet 5.5)
 
-Rasm/jadval o'qish va loyiha endpointlari (`/vision`, `/dwg_spec`, `/read_spec`, `/skan_spec`, `/loyiha_tavsiya`,
+Rasm/jadval o'qish va loyiha endpointlari (`/vision`, `/dwg_spec`, `/read_spec`, `/skan_spec`, `/ai_json`, `/loyiha_tavsiya`,
 `/loyiha_buyruq`) sukutda `claude-sonnet-5-5` (`app/config.py::SONNET_MODEL`); `/classify` va `/f2f3_kod` sukuti —
 `claude-haiku-4-5`. Narx Sonnet 5 bilan bir xil (`app/kunlik_xarajat.py`).
 

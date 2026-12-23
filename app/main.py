@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
 
-from app import anthropic_client, config, f2f3_kod, kategoriya_tekshir, kunlik_xarajat, loyiha_buyruq, loyiha_tavsiya, skan_spec
+from app import ai_json, anthropic_client, config, f2f3_kod, kategoriya_tekshir, kunlik_xarajat, loyiha_buyruq, loyiha_tavsiya, skan_spec
 from app.anthropic_client import ProxyError, ask_claude, ask_claude_dwg_spec, ask_claude_read_spec, ask_claude_vision
 
 # Faza-68-topshiriq (mijoz, 2026-09-11, "biz ko'r holda ishlayapmiz"):
@@ -70,6 +70,8 @@ app.include_router(f2f3_kod.router, dependencies=[Depends(_require_api_key)])
 app.include_router(kategoriya_tekshir.router, dependencies=[Depends(_require_api_key)])
 # skan PDF beti rasmidan spetsifikatsiya (kpgen, 01.12.2026)
 app.include_router(skan_spec.router, dependencies=[Depends(_require_api_key)])
+# P9.5B: /ai_json — kpgen `ai/provayder.py` (kpgen_proxy) uchun umumiy tuzilgan javob.
+app.include_router(ai_json.router, dependencies=[Depends(_require_api_key)])
 
 
 _NUMBER_RE = re.compile(r"^\d+([.,]\d+)?$")
