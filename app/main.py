@@ -412,6 +412,6 @@ def read_spec(payload: ReadSpecRequest):
     _log.info("read_spec: %d bo'lim, %d qator qaytarilmoqda", len(parsed.bolimlar), qator_soni)
     parsed.usage = anthropic_client.LAST_USAGE
     if anthropic_client.LAST_USAGE:
-        jami = kunlik_xarajat.qoshish(anthropic_client.LAST_USAGE)
+        jami = kunlik_xarajat.bugungi_xarajat()
         _log.info("read_spec: bugungi jami AI xarajati $%.4f", jami)
     return parsed

@@ -162,8 +162,6 @@ def f2f3_kod(payload: KodRequest):
         return tugat(_xato(exc.status_code, str(exc)))
 
     narx = round(kunlik_xarajat.usage_narxi(usage), 6) if usage else 0.0
-    if usage:
-        kunlik_xarajat.qoshish(usage)
     try:
         javoblar = _javoblarni_tekshir(_json_ol(xom), set(idlar))
     except ValueError as exc:     # json.JSONDecodeError ham ValueError

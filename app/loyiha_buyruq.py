@@ -154,8 +154,6 @@ def loyiha_buyruq(payload: BuyruqRequest):
         return tugat(_xato(exc.status_code, str(exc)))
 
     narx = round(kunlik_xarajat.usage_narxi(usage), 6) if usage else 0.0
-    if usage:
-        kunlik_xarajat.qoshish(usage)
     try:
         j = BuyruqJavob.model_validate(xom)
     except ValidationError as exc:

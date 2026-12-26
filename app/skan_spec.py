@@ -176,8 +176,6 @@ def skan_spec(payload: SkanRequest):
         return tugat(_xato(exc.status_code, str(exc)), hajm)
 
     narx = round(kunlik_xarajat.usage_narxi(usage), 6) if usage else 0.0     # pul sarflandi — javob yaroqsiz bo'lsa ham
-    if usage:
-        kunlik_xarajat.qoshish(usage)
     try:
         j = SkanJavob.model_validate(xom)
     except ValidationError as exc:

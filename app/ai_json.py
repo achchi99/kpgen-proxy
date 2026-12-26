@@ -71,8 +71,6 @@ def ai_json(payload: AiJsonRequest):
     except ProxyError as exc:
         return tugat(_xato(exc.status_code, str(exc)))
     narx = round(kunlik_xarajat.usage_narxi(usage), 6) if usage else 0.0     # pul sarflandi — javob yaroqsiz bo'lsa ham
-    if usage:
-        kunlik_xarajat.qoshish(usage)
     if not isinstance(xom, dict):
         return tugat(_xato(502, "ответ модели не является объектом JSON"), usage, narx)
     u = usage or {}
