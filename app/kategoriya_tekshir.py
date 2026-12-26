@@ -153,8 +153,6 @@ def kategoriya_tekshir(payload: TekshirRequest):
         return tugat(_xato(exc.status_code, str(exc)))
 
     narx = round(kunlik_xarajat.usage_narxi(usage), 6) if usage else 0.0
-    if usage:
-        kunlik_xarajat.qoshish(usage)
     try:
         tuzatishlar = _tekshir(_json_ol(xom), {q.id: q.kalit for q in payload.qatorlar}, kalitlar)
     except ValueError as exc:

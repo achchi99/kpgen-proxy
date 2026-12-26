@@ -432,8 +432,6 @@ def loyiha_tavsiya(payload: TavsiyaRequest):
 
     # Pul sarflandi — javob sxemaga mos kelmasa ham kunlik hisobga kiradi.
     narx = round(kunlik_xarajat.usage_narxi(usage), 6) if usage else 0.0
-    if usage:
-        kunlik_xarajat.qoshish(usage)
 
     try:
         if vazifa == VAZIFA_XONA:

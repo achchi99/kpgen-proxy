@@ -5,6 +5,7 @@ import logging
 
 import anthropic
 
+from app import kunlik_xarajat
 from app.config import (
     DWG_SPEC_MAX_TOKENS,
     DWG_SPEC_MODEL_NAME,
@@ -156,6 +157,12 @@ def _javob_ol(kwargs: dict, *, max_tokens: int, timeout: float | None = None, ma
     except Exception as exc:  # kutilmagan holat — server baribir qulamasin
         raise ProxyError(f"Kutilmagan xato: {exc}", status_code=500) from exc
 
+    # Javob keldi — pul sarflandi. Javob keyin yaroqsiz deb topilsa ham (kesilgan, bo'sh, matn/tool yo'q, buzuq JSON),
+    # sarf kunlik hisobga KIRADI. Yagona sanash joyi shu: endpointlar alohida `qoshish` chaqirmaydi.
+    usage = getattr(response, "usage", None)
+    if usage is not None:
+        kunlik_xarajat.qoshish(usage_dict(kwargs["model"], usage))
+
     if not response.content:
         raise ProxyError("Anthropic API bo'sh javob qaytardi", status_code=502)
 
@@ -177,7 +184,6 @@ def _javob_ol(kwargs: dict, *, max_tokens: int, timeout: float | None = None, ma
     # Faza-45-topshiriq §B (mijoz, 2026-09-08, "xarajat nazorat qilinsin"):
     # har chaqiruv token-sarfi logga yoziladi — systemd journal orqali
     # ko'rinadi, alohida monitoring kerak emas.
-    usage = getattr(response, "usage", None)
     if usage is not None:
         _log.info(
             "anthropic chaqiruvi: model=%s in_tokens=%s out_tokens=%s",

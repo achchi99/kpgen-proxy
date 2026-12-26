@@ -5,6 +5,7 @@ xil naqsh)."""
 import base64
 import json
 from io import BytesIO
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -173,20 +174,20 @@ def test_read_spec_kunlik_xarajat_chegarasida_429_va_anthropicga_sorov_ketmaydi(
 
 
 def test_read_spec_muvaffaqiyatli_sorov_kunlik_xarajatga_qoshiladi():
-    with patch(
-        "app.main.ask_claude_read_spec",
-        return_value='{"sahifa": 1, "bolimlar": [], "otkazib_yuborilgan": []}',
-    ):
-        with patch(
-            "app.main.anthropic_client.LAST_USAGE",
-            {"model": "claude-sonnet-5", "input_tokens": 1000, "output_tokens": 200,
-             "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0},
-        ):
-            with patch("app.main.kunlik_xarajat.qoshish") as mock_qoshish:
+    # sarf endi Anthropic chaqiruvining o'zida sanaladi — soxta klient orqali, aynan BIR marta
+    javob = SimpleNamespace(
+        content=[SimpleNamespace(type="text", text='{"sahifa": 1, "bolimlar": [], "otkazib_yuborilgan": []}')], stop_reason="end_turn",
+        usage=SimpleNamespace(input_tokens=1000, output_tokens=200, cache_read_input_tokens=0, cache_creation_input_tokens=0),
+    )
+    klient = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: javob))
+    with patch("app.anthropic_client.get_api_key", return_value="fake-key"):
+        with patch("app.anthropic_client.anthropic.Anthropic", return_value=klient):
+            with patch("app.anthropic_client.kunlik_xarajat.qoshish") as mock_qoshish:
                 resp = client.post("/read_spec", json=_payload())
 
     assert resp.status_code == 200
     mock_qoshish.assert_called_once()
+    assert (mock_qoshish.call_args.args[0]["input_tokens"], mock_qoshish.call_args.args[0]["output_tokens"]) == (1000, 200)
 
 
 def test_read_spec_bosh_natija():
